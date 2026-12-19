@@ -6,14 +6,22 @@ Keep one icon on your Chrome toolbar. Open it to find an extension by name, grou
 
 The screenshots use fictional extensions. Your list comes from the Chrome profile where you install Extension Groups.
 
+## Download
+
+| Download | What you get |
+| --- | --- |
+| [Mac bundle](https://github.com/asenju/extension-groups/releases/latest/download/extension-groups-mac.zip) | Chrome extension and prebuilt helper for Apple silicon and Intel Macs running macOS 13 or later. |
+| [Chrome only](https://github.com/asenju/extension-groups/releases/latest/download/extension-groups-chrome.zip) | Group, search and pin extensions in Chrome 127 or later. Direct launching requires the Mac helper. |
+
+Choose one ZIP. No build tools are required. The Mac app is ad hoc signed and **has not been notarized by Apple**. macOS may block it on first open. Read the [Mac setup guide](mac/README.md) before you proceed. [Release notes and SHA-256 checksums](https://github.com/asenju/extension-groups/releases/latest) are available on GitHub.
+
 ## Install in Chrome
 
-1. [Download the source](https://github.com/asenju/extension-groups/archive/refs/heads/main.zip) and unzip it somewhere permanent, or clone this repository.
+1. Unzip the download. On Mac, move the whole **Extension Groups for Mac** folder to Applications. For Chrome only, keep the **extension-groups** folder somewhere permanent.
 2. Open `chrome://extensions` in Chrome 127 or later and turn on **Developer mode**.
-3. Click **Load unpacked** and select the [`extension` folder](extension/) containing `manifest.json`.
+3. Click **Load unpacked** and select the **extension-groups** folder containing `manifest.json`. If you cloned the source, select [`extension/`](extension/) instead.
 4. Open Chrome’s puzzle-piece menu and pin **Extension Groups**.
-
-Grouping, search and pins work immediately. To launch extensions from the popup, [build and connect the Mac helper](mac/README.md). It requires macOS 13 or later and Accessibility access. The repository includes its Swift source.
+5. To launch unpinned tools on a Mac, open **Extension Groups Helper** beside the extension folder, click **Connect** and [enable Accessibility](mac/README.md#install-the-mac-bundle).
 
 ## Find an extension
 

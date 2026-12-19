@@ -1,0 +1,32 @@
+Extension Groups for Mac
+Google Chrome 127 or later | macOS 13 or later | Apple silicon and Intel
+
+1. Move the entire “Extension Groups for Mac” folder to Applications.
+   Keep the helper and the extension-groups folder together.
+
+2. Open chrome://extensions in Chrome. Turn on Developer mode, click
+   Load unpacked, and select the extension-groups folder inside the
+   folder you moved. Pin Extension Groups in Chrome’s puzzle-piece menu.
+
+3. Open Extension Groups Helper in that same folder and click Connect.
+   If you already loaded a separate copy in Chrome, use Choose Folder
+   to connect that copy instead.
+
+   This build is ad hoc signed and has not been notarized by Apple.
+   If macOS cannot verify the developer, review Apple’s guidance first.
+   Only proceed if you trust the download.
+   https://support.apple.com/en-us/102445
+
+4. Click Open Accessibility. Allow Extension Groups Helper under
+   System Settings > Privacy & Security > Accessibility. If it is
+   missing, use + to select the app you opened.
+
+5. Open a web page in Chrome. In Extension Groups, click an enabled
+   extension’s name to run its toolbar action. Keep Chrome in front.
+
+The helper uses Accessibility to press the selected extension’s button.
+You can search, group and pin without granting Accessibility access.
+
+Keep the folder in place. Moving it can change the extension ID and
+disconnect your saved groups. For help, see the Mac guide at
+https://github.com/asenju/extension-groups/tree/main/mac

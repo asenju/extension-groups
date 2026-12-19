@@ -7,9 +7,16 @@ let appName = "Extension Groups Helper"
 let fm = FileManager.default
 let support = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Google")
 let executable = Bundle.main.executableURL!.path
+let registration = support.appendingPathComponent("Chrome/NativeMessagingHosts/").appendingPathComponent(host + ".json")
 
 func register(folder: String) throws {
-    let directory = URL(fileURLWithPath: folder).standardizedFileURL.resolvingSymlinksInPath()
+    // Chrome hashes the physical path. Foundation can shorten /private/tmp to /tmp.
+    guard let resolved = realpath(folder, nil) else {
+        throw LaunchError("Choose an existing extension folder.")
+    }
+    defer { free(resolved) }
+    let physicalPath = String(cString: resolved)
+    let directory = URL(fileURLWithPath: physicalPath)
     let json = try Data(contentsOf: directory.appendingPathComponent("manifest.json"))
     guard let manifest = try JSONSerialization.jsonObject(with: json) as? [String: Any],
           manifest["name"] as? String == "Extension Groups", manifest["key"] == nil else {
@@ -17,16 +24,15 @@ func register(folder: String) throws {
     }
     // Chrome derives an unpacked, keyless extension's ID from its absolute path.
     let alphabet = Array("abcdefghijklmnop")
-    let id = String(SHA256.hash(data: Data(directory.path.utf8)).prefix(16)
+    let id = String(SHA256.hash(data: Data(physicalPath.utf8)).prefix(16)
         .flatMap { [alphabet[Int($0 >> 4)], alphabet[Int($0 & 15)]] })
-    let dir = support.appendingPathComponent("Chrome/NativeMessagingHosts")
-    let dest = dir.appendingPathComponent(host + ".json")
+    let dir = registration.deletingLastPathComponent()
     let config: [String: Any] = ["name": host, "type": "stdio", "description": appName,
                                  "path": executable, "allowed_origins": ["chrome-extension://\(id)/"]]
     try fm.createDirectory(at: dir, withIntermediateDirectories: true)
     let data = try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes])
-    try data.write(to: dest, options: .atomic)
-    print("Connected \(id) at \(dest.path)")
+    try data.write(to: registration, options: .atomic)
+    print("Connected \(id) at \(registration.path)")
 }
 
 func requestAccess() {
@@ -36,22 +42,81 @@ func requestAccess() {
     }
 }
 
+// Only a user opening the app can change the connection. Chrome uses serve() below.
+func connectFolder() -> Bool {
+    let app = Bundle.main.bundleURL
+    if app.pathComponents.contains("AppTranslocation") {
+        let warning = NSAlert()
+        warning.messageText = "Move the folder to Applications"
+        warning.informativeText = "Chrome needs a permanent path. In Finder, move the entire Extension Groups for Mac folder into Applications, then reopen the helper there."
+        warning.runModal()
+        return false
+    }
+    let included = app.deletingLastPathComponent().appendingPathComponent("extension-groups")
+    let hasFolder = fm.fileExists(atPath: included.appendingPathComponent("manifest.json").path)
+    let alert = NSAlert()
+    alert.messageText = "Connect Extension Groups to Chrome"
+    alert.informativeText = hasFolder
+        ? "Load the extension-groups folder beside this app in Chrome. Connect it to launch your extensions from the organizer. Connecting replaces any previous folder connection."
+        : "Choose the folder you loaded in Chrome. Connecting replaces any previous folder connection."
+    if hasFolder { alert.addButton(withTitle: "Connect") }
+    alert.addButton(withTitle: "Choose Folder…")
+    alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+    let choice = alert.runModal()
+    let folder: URL
+    if hasFolder && choice == .alertFirstButtonReturn {
+        folder = included
+    } else if choice == (hasFolder ? .alertSecondButtonReturn : .alertFirstButtonReturn) {
+        let picker = NSOpenPanel()
+        picker.canChooseDirectories = true
+        picker.canChooseFiles = false
+        picker.allowsMultipleSelection = false
+        picker.prompt = "Connect"
+        picker.message = "Choose the Extension Groups folder containing manifest.json."
+        guard picker.runModal() == .OK, let selected = picker.url else { return false }
+        folder = selected
+    } else {
+        return false
+    }
+    do {
+        try register(folder: folder.path)
+        return true
+    } catch {
+        let warning = NSAlert()
+        warning.messageText = "Could not connect to Chrome"
+        warning.informativeText = "Check that the folder contains the Extension Groups manifest.json file and that Chrome’s NativeMessagingHosts folder is writable. Reopen the helper to try again."
+        warning.runModal()
+        return false
+    }
+}
+
 func settings() {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     app.activate(ignoringOtherApps: true)
+    // Source installs can already be registered by build_and_run.sh.
+    let current = (try? Data(contentsOf: registration)).flatMap {
+        try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
+    }
+    if current?["path"] as? String != executable && !connectFolder() { return }
+
     let alert = NSAlert()
-    alert.messageText = appName
-    if AXIsProcessTrusted() {
-        alert.informativeText = "Accessibility is on. In Chrome, open Extension Groups and select an extension to run it on your current tab. You can close this window."
+    alert.messageText = "Extension Groups is connected"
+    let trusted = AXIsProcessTrusted()
+    if trusted {
+        alert.informativeText = "Accessibility is on. In Chrome, open Extension Groups and select an extension to run it on your current tab."
         alert.addButton(withTitle: "Done")
     } else {
-        alert.informativeText = "Allow Extension Groups Helper in Privacy & Security → Accessibility. It uses Chrome’s Extensions menu to click the tool you choose. If the helper is missing, add it from Applications."
+        alert.informativeText = "To launch a tool, the helper clicks its button in Chrome’s Extensions menu. Allow Extension Groups Helper in Privacy & Security → Accessibility. If it’s missing, add this app with the + button."
         alert.addButton(withTitle: "Open Accessibility")
-        alert.addButton(withTitle: "Cancel")
     }
-    if alert.runModal() == .alertFirstButtonReturn && !AXIsProcessTrusted() {
+    alert.addButton(withTitle: "Change Folder…")
+    if !trusted { alert.addButton(withTitle: "Cancel") }
+    let choice = alert.runModal()
+    if choice == .alertFirstButtonReturn && !trusted {
         requestAccess()
+    } else if choice == .alertSecondButtonReturn {
+        _ = connectFolder()
     }
 }
 
