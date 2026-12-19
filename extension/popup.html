@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Extension Groups</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="preload" href="fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/playfair-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="family.css">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="m14 3 7 7-2 2-1-1-5 5v3l-2 1-7-7 1-2h3l5-5-1-1zM7.5 16.5 3 21"/></symbol>
+    <symbol id="all" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="ungrouped" viewBox="0 0 24 24"><path d="m3 13 3-9h12l3 9v6H3zM3 13h6l1.5 3h3l1.5-3h6"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 5h7l3 3h10v12H2z"/></symbol>
+    <symbol id="ai" viewBox="0 0 24 24"><path d="M10 3q1 9 8 10-7 1-8 9-1-8-8-9 7-1 8-10ZM19 2v6m-3-3h6"/></symbol>
+    <symbol id="web" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></symbol>
+    <symbol id="ja" viewBox="0 0 24 24"><path d="M12 2v4M2 6h20M6 6q3 11 15 15M18 6Q15 17 3 21"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21H3zm10-10 5 5"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+  </svg>
+
+  <main id="home" hidden>
+    <header>
+      <h1><img src="icons/icon32.png" alt="" width="26" height="26">Extension Groups</h1>
+      <label class="search">
+        <svg aria-hidden="true"><use href="#search"/></svg>
+        <input id="query" type="search" placeholder="Search extensions and groups" aria-label="Search extensions and groups" autocomplete="off" spellcheck="false">
+      </label>
+    </header>
+    <div class="columns">
+      <nav aria-label="Groups" id="groups"></nav>
+      <section class="library" aria-label="Extensions">
+        <div class="bar">
+          <h2 id="scope"></h2>
+          <span id="tip">Select a name to launch.</span>
+          <span id="detailLabel" aria-hidden="true"><span>Pin</span><span>Groups</span><span>Details</span></span>
+          <button id="editGroup" hidden><svg aria-hidden="true"><use href="#edit"/></svg>Edit group</button>
+        </div>
+        <div id="results"></div>
+      </section>
+    </div>
+    <footer>
+      <button class="primary" id="newGroup"><svg aria-hidden="true"><use href="#plus"/></svg>New group</button>
+      <button id="shortcuts">Keyboard shortcuts<svg aria-hidden="true"><use href="#external"/></svg></button>
+      <button id="manage">Manage extensions<svg aria-hidden="true"><use href="#external"/></svg></button>
+    </footer>
+  </main>
+
+  <form id="editor" hidden>
+    <header>
+      <button type="button" id="back" aria-label="Back without saving"><svg aria-hidden="true"><use href="#back"/></svg></button>
+      <h1 id="editorTitle"></h1>
+    </header>
+    <div id="groupFields">
+      <label>Group name<input id="name" maxlength="48" autocomplete="off" placeholder="e.g. Writing"></label>
+      <label>Find extensions<input id="filter" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name or group"></label>
+    </div>
+    <div id="details" hidden>
+      <div id="extensionInfo"></div>
+      <div class="actions">
+        <button type="button" id="chromeDetails">Chrome details<svg aria-hidden="true"><use href="#external"/></svg></button>
+        <button type="button" id="options">Options<svg aria-hidden="true"><use href="#external"/></svg></button>
+      </div>
+    </div>
+    <div class="bar"><h2 id="choose"></h2><span id="total" role="status"></span></div>
+    <div id="choices" role="group" aria-labelledby="choose"></div>
+    <footer>
+      <button type="button" id="remove" class="danger">Delete group</button>
+      <button type="button" id="cancel">Cancel</button>
+      <button type="submit" class="primary" id="save">Save</button>
+    </footer>
+  </form>
+  <dialog id="confirm" aria-labelledby="question">
+    <h2 id="question"></h2>
+    <p>Your extensions will stay installed and keep their other groups.</p>
+    <div class="actions">
+      <button id="keep" autofocus>Cancel</button>
+      <button id="delete" class="danger">Delete group</button>
+    </div>
+  </dialog>
+  <div id="notice" class="sr-only" role="status"></div>
+  <div id="error" role="alert" hidden></div>
+</body>
+</html>
