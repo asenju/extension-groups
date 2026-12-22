@@ -16,7 +16,7 @@ export function initialGroups(items) {
   return starters.map(([id, name, pattern]) => ({
     id, name,
     members: items.filter(item => pattern.test(item.name.normalize('NFKC'))).map(item => item.id)
-  }));
+  })).filter(group => group.members.length);
 }
 
 export function normalize(text) {

@@ -40,7 +40,7 @@
       <section class="library" aria-label="Extensions">
         <div class="bar">
           <h2 id="scope"></h2>
-          <span id="tip">Select a name to launch.</span>
+          <span id="tip"><span id="tipText"></span><button id="setup" hidden>Set up launching</button></span>
           <span id="detailLabel" aria-hidden="true"><span>Pin</span><span>Groups</span><span>Details</span></span>
           <button id="editGroup" hidden><svg aria-hidden="true"><use href="#edit"/></svg>Edit group</button>
         </div>
@@ -49,6 +49,7 @@
     </div>
     <footer>
       <button class="primary" id="newGroup"><svg aria-hidden="true"><use href="#plus"/></svg>New group</button>
+      <button id="backup">Save or load groups<svg aria-hidden="true"><use href="#external"/></svg></button>
       <button id="shortcuts">Keyboard shortcuts<svg aria-hidden="true"><use href="#external"/></svg></button>
       <button id="manage">Manage extensions<svg aria-hidden="true"><use href="#external"/></svg></button>
     </footer>

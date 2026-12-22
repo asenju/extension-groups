@@ -87,6 +87,7 @@ hr { border: none; border-top: 1px solid var(--rule); margin: 10px 17px; }
   border-bottom: 1px solid var(--rule);
 }
 #tip, #detailLabel { color: var(--muted); font-size: 12px; }
+#setup { display: flex; min-height: 0; }
 #detailLabel { display: grid; grid-template-columns: repeat(3, 42px); margin-right: -10px; text-align: center; font-size: 11px; }
 .bar button, .actions button, footer button:not(.primary) { font-size: 12px; white-space: nowrap; }
 .bar svg, .actions svg, footer button:not(.primary) svg { width: 15px; height: 15px; }
@@ -141,3 +142,17 @@ dialog { max-width: 345px; background: var(--paper); border: 1px solid var(--rul
 dialog::backdrop { background: rgb(20 16 12 / .35); }
 dialog p { margin: 10px 0 12px; color: var(--text); }
 dialog .actions { justify-content: flex-end; }
+
+/* The save and load page opens in a tab, so it sizes itself. */
+.page { display: block; width: auto; max-width: 600px; height: auto; max-height: none; margin: 0 auto; padding: 40px 20px; font-size: 14px; }
+.page > * + *, #review > * + * { margin-top: 16px; }
+.page p { color: var(--text); }
+.page .actions { flex-wrap: wrap; gap: 8px 20px; }
+.page .actions button { font-size: 13px; }
+#review { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--rule); }
+#reviewTitle { outline: none; font-size: 14px; }
+#changes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); margin-bottom: 0; border-top: 1px solid var(--rule); }
+#changes > * { margin: 0; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+#changes dt { color: var(--ink); font-weight: 535; }
+#missing { overflow-wrap: anywhere; }
+.page #error { border: none; padding: 0; color: var(--danger); }

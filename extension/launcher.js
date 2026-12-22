@@ -17,13 +17,29 @@ function nativeRequest(port, message) {
     function disconnected() {
       // Access lastError in the callback so Chrome can release it.
       const detail = chrome.runtime.lastError?.message;
-      finish(null, detail?.includes('not found') ? missing : 'The helper disconnected. Check its Accessibility permission.');
+      // Chrome forbids the connection when the helper is set up for another copy of this extension.
+      finish(null, /not found|forbidden/.test(detail) ? missing : 'The helper disconnected. Check its Accessibility permission.');
     }
     function received(data) { finish(data.status, data.message); }
     port.onMessage.addListener(received);
     port.onDisconnect.addListener(disconnected);
     port.postMessage(message);
   });
+}
+
+// 'prepare' presses nothing. Any other answer, such as a missing Accessibility
+// permission, still means the helper is there.
+async function checkHelper() {
+  const port = chrome.runtime.connectNative(helper);
+  let hasHelper = true;
+  try {
+    await nativeRequest(port, { action: 'prepare' });
+  } catch (error) {
+    hasHelper = error.message !== missing;
+  } finally {
+    port.disconnect();
+  }
+  await chrome.storage.local.set({ hasHelper });
 }
 
 async function launch(request, respond) {
@@ -58,6 +74,7 @@ async function launch(request, respond) {
     const status = await nativeRequest(port, {action: 'launch', name: target.name});
     if (status !== 'pressed') throw new Error('Chrome could not run the selected extension.');
   } catch (error) {
+    if (error.message === missing) chrome.storage.local.set({hasHelper: false});
     if (!closing) respond({error: error.message});
     else {
       await chrome.storage.session.set({launchError: error.message});
@@ -73,9 +90,15 @@ async function launch(request, respond) {
   }
 }
 
+chrome.runtime.onInstalled.addListener(checkHelper);
+
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
-  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html') ||
-      request?.type !== 'launch' || !/^[a-p]{32}$/.test(request.id)) return;
+  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html')) return;
+  if (request?.type === 'checkHelper') {
+    checkHelper();
+    return;
+  }
+  if (request?.type !== 'launch' || !/^[a-p]{32}$/.test(request.id)) return;
   if (pending) {
     respond({error: 'A launch is already in progress.'});
     return;

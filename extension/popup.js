@@ -6,6 +6,8 @@ let scope = 'all';
 let pinnedIds = [];
 let editing;
 let busy = false;
+let hasHelper; // Undefined until the first check finishes.
+let onMac = false;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -88,6 +90,28 @@ async function runExtension(item) {
     error(err.message);
   } finally {
     busy = false;
+  }
+}
+
+// Without the Mac helper, a name opens the closest page Chrome allows.
+function openItem(item) {
+  if (hasHelper === false) openChrome((item.optionsUrl ? '?options=' : '?id=') + item.id);
+  else runExtension(item);
+}
+
+function itemTitle(item) {
+  if (!item.enabled) return 'Disabled in Chrome';
+  if (hasHelper !== false) return 'Launch ' + item.name;
+  return (item.optionsUrl ? 'Open options for ' : 'Open Chrome details for ') + item.name;
+}
+
+function showHelper(value) {
+  hasHelper = value;
+  $('tipText').textContent = value === undefined ? '' :
+    value ? 'Select a name to launch.' : 'Select a name for its options or details.';
+  $('setup').hidden = value !== false || !onMac;
+  for (const run of $('results').querySelectorAll('.item')) {
+    run.title = itemTitle(items.find(item => item.id === run.dataset.id));
   }
 }
 
@@ -207,10 +231,10 @@ function showResults() {
     const row = el('div', 'row');
     const run = el('button', 'item');
     run.dataset.id = item.id;
-    run.title = item.enabled ? 'Launch ' + item.name : 'Disabled in Chrome';
+    run.title = itemTitle(item);
     run.disabled = !item.enabled;
     run.append(extensionIcon(item), labelFor(entry, scope === 'all' || scope === 'pinned'));
-    run.onclick = () => runExtension(item);
+    run.onclick = () => openItem(item);
     const pin = el('button', 'link pin');
     pin.title = (entry.pinned ? 'Unpin ' : 'Pin ') + item.name + (entry.pinned ? ' from' : ' in') + ' Extension Groups';
     pin.setAttribute('aria-label', (entry.pinned ? 'Unpin ' : 'Pin ') + item.name);
@@ -345,7 +369,9 @@ $('editor').onsubmit = event => {
     $('name').focus();
     return;
   }
-  const updated = { id: group?.id ?? crypto.randomUUID(), name, members: [...selected] };
+  // The list only shows installed extensions. Keep the others for when they come back.
+  const absent = (group?.members ?? []).filter(id => !items.some(item => item.id === id));
+  const updated = { id: group?.id ?? crypto.randomUUID(), name, members: [...selected, ...absent] };
   return save(group ? groups.map(g => g.id === group.id ? updated : g) : [...groups, updated], updated.id);
 };
 
@@ -361,6 +387,8 @@ $('delete').onclick = () => {
 $('back').onclick = $('cancel').onclick = cancelEdit;
 $('newGroup').onclick = () => editGroup();
 $('editGroup').onclick = () => editGroup(groups.find(group => group.id === scope));
+$('setup').onclick = () => chrome.tabs.create({ url: 'https://github.com/asenju/extension-groups/blob/main/mac/README.md#install-the-mac-bundle' });
+$('backup').onclick = () => chrome.tabs.create({ url: 'backup.html' });
 $('shortcuts').onclick = () => openChrome('shortcuts');
 $('manage').onclick = () => openChrome('');
 $('query').oninput = showResults;
@@ -401,15 +429,22 @@ document.addEventListener('keydown', event => {
 });
 
 async function init() {
-  const [installed, saved] = await Promise.all([chrome.management.getAll(), chrome.storage.local.get(['groups', 'pinnedIds'])]);
+  const [installed, saved, platform] = await Promise.all([
+    chrome.management.getAll(), chrome.storage.local.get(['groups', 'pinnedIds', 'hasHelper']), chrome.runtime.getPlatformInfo()
+  ]);
   items = extensions(installed, chrome.runtime.id);
   groups = saved.groups ?? initialGroups(items);
   pinnedIds = saved.pinnedIds ?? [];
   if (saved.groups === undefined) await chrome.storage.local.set({ groups });
+  onMac = platform.os === 'mac';
+  showHelper(saved.hasHelper);
   showHome();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.pinnedIds) updatePins(changes.pinnedIds.newValue ?? []);
+    if (area === 'local' && changes.hasHelper) showHelper(changes.hasHelper.newValue);
   });
+  // It may have been installed since. A failed launch reports the opposite.
+  if (!saved.hasHelper) chrome.runtime.sendMessage({ type: 'checkHelper' });
   const { launchError } = await chrome.storage.session.get('launchError');
   if (launchError) {
     error(launchError);

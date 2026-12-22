@@ -40,21 +40,8 @@ private func label(_ element: AXUIElement) -> String {
     return title.isEmpty ? string(element, kAXDescriptionAttribute) : title
 }
 
-// The first control in each row is its action. Pin and More options are siblings.
-// Only accept an action with the matching menu structure, even for names like "Close".
-private func actionButtons(_ element: AXUIElement, depth: Int = 0) -> [AXUIElement] {
-    guard depth < 20 else { return [] }
-    let kind = role(element)
-    guard ["AXWindow", "AXGroup", "AXScrollArea", "AXList", "AXRow"].contains(kind) else { return [] }
-    let controls = children(element)
-    if let first = controls.first, controls.count >= 2, role(first) == "AXButton",
-       controls.dropFirst().contains(where: {
-           role($0) == "AXPopUpButton" && string($0, "AXDOMIdentifier") == "view_13"
-       }) {
-        return [first]
-    }
-    return controls.flatMap { actionButtons($0, depth: depth + 1) }
-}
+private let controls = Reader<AXUIElement>(role: role, id: { string($0, "AXDOMIdentifier") },
+                                           label: label, children: children)
 
 final class Chrome {
     private let browser: NSRunningApplication
@@ -103,24 +90,44 @@ final class Chrome {
               }) else {
             throw LaunchError("Could not find Chrome’s Extensions button. Show the toolbar and try again.")
         }
+        let earlier = windows
         try press(menu)
         let deadline = ProcessInfo.processInfo.systemUptime + 1.5
         repeat {
             usleep(30000)
             try checkFocus()
             guard let sheet = windows.first(where: {string($0, kAXSubroleAttribute) == "AXUnknown"}) else { continue }
-            let buttons = actionButtons(sheet)
-            guard !buttons.isEmpty else { continue }
-            let matches = buttons.filter { label($0) == name }
-            guard matches.count == 1 else {
-                throw LaunchError("Could not identify one matching extension in Chrome’s menu.")
-            }
+            if try pressRow(named: name, in: sheet, by: .identifier) { return }
+        } while ProcessInfo.processInfo.systemUptime < deadline
+
+        // Chrome's internal ids never appeared, so a Chrome update may have changed them. Try the
+        // shape of the row instead, and only in a window that opened after the click above.
+        try checkFocus()
+        guard let sheet = windows.first(where: { window in
+            string(window, kAXSubroleAttribute) == "AXUnknown" && !earlier.contains { CFEqual($0, window) }
+        }) else {
+            throw LaunchError("Chrome’s Extensions menu didn’t appear. Try opening it from the toolbar.")
+        }
+        if try !pressRow(named: name, in: sheet, by: .structure) {
+            throw LaunchError("Chrome’s Extensions menu opened, but the helper could not read its list. Choose the extension there.")
+        }
+    }
+
+    /// Returns false when the sheet has no rows yet.
+    private func pressRow(named name: String, in sheet: AXUIElement, by rule: RowRule) throws -> Bool {
+        switch chooseRow(named: name, in: sheet, by: rule, reading: controls) {
+        case .noRows:
+            return false
+        case .noMatch:
+            throw LaunchError("No row named “\(name)” in Chrome’s Extensions menu. Check that menu for the extension.")
+        case .severalMatches:
+            throw LaunchError("Chrome’s Extensions menu has more than one row named “\(name)”. Choose one there.")
+        case .press(let button):
             guard windows.contains(where: { CFEqual($0, sheet) }) else {
                 throw LaunchError("The Extensions menu closed. Try again.")
             }
-            try press(matches[0])
-            return
-        } while ProcessInfo.processInfo.systemUptime < deadline
-        throw LaunchError("Chrome’s Extensions menu didn’t appear. Try opening it from the toolbar.")
+            try press(button)
+            return true
+        }
     }
 }

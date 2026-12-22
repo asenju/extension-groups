@@ -1,6 +1,5 @@
 import AppKit
 import ApplicationServices
-import CryptoKit
 
 let host = "org.extensiongroups.launcher"
 let appName = "Extension Groups Helper"
@@ -19,13 +18,10 @@ func register(folder: String) throws {
     let directory = URL(fileURLWithPath: physicalPath)
     let json = try Data(contentsOf: directory.appendingPathComponent("manifest.json"))
     guard let manifest = try JSONSerialization.jsonObject(with: json) as? [String: Any],
-          manifest["name"] as? String == "Extension Groups", manifest["key"] == nil else {
+          manifest["name"] as? String == "Extension Groups",
+          let id = extensionID(manifest: manifest, path: physicalPath) else {
         throw LaunchError("Choose the unpacked Extension Groups folder.")
     }
-    // Chrome derives an unpacked, keyless extension's ID from its absolute path.
-    let alphabet = Array("abcdefghijklmnop")
-    let id = String(SHA256.hash(data: Data(physicalPath.utf8)).prefix(16)
-        .flatMap { [alphabet[Int($0 >> 4)], alphabet[Int($0 & 15)]] })
     let dir = registration.deletingLastPathComponent()
     let config: [String: Any] = ["name": host, "type": "stdio", "description": appName,
                                  "path": executable, "allowed_origins": ["chrome-extension://\(id)/"]]
@@ -42,7 +38,7 @@ func requestAccess() {
     }
 }
 
-// Only a user opening the app can change the connection. Chrome uses serve() below.
+// Opening the app or running it with --register can change the connection. Chrome only uses serve() below.
 func connectFolder() -> Bool {
     let app = Bundle.main.bundleURL
     if app.pathComponents.contains("AppTranslocation") {

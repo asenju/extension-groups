@@ -36,7 +36,7 @@ Turn off its Accessibility access, remove **Extension Groups Helper.app** while 
 ~/Library/Application Support/Google/Chrome/NativeMessagingHosts/org.extensiongroups.launcher.json
 ```
 
-The organizer still supports search, groups and pins without the helper.
+The organizer still supports search, groups and pins without the helper. The next name you select shows an error. After that, selecting a name opens the extension’s options or Chrome details.
 
 ## Build from source
 
@@ -47,4 +47,4 @@ For development, load the repository’s `extension/` folder in Chrome. Install 
 open "/Applications/Extension Groups Helper.app"
 ```
 
-This installs the app in Applications and connects your checkout automatically. Use `--build` to compile without installing. To make both downloadable ZIPs and their checksums, run `./mac/script/package.sh` from a clean checkout. The script builds both CPU architectures, signs the app ad hoc and writes the files to `mac/dist/release/`.
+This installs the app in Applications and connects your checkout automatically. Use `--build` to compile without installing. Run `./mac/script/test.sh` to check how the helper calculates the extension ID and chooses a menu row. To make both downloadable ZIPs and their checksums, run `./mac/script/package.sh` from a clean checkout. The script builds both CPU architectures, signs the app ad hoc and writes the files to `mac/dist/release/`.

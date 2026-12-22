@@ -8,7 +8,7 @@ stage="$(dirname "$app")"
 kit="Extension Groups for Mac"
 folder="$stage/$kit/extension-groups"
 mkdir -p "$folder"/{icons,fonts}
-cp "$sourceDir"/{manifest.json,popup.html,popup.js,popup.css,launcher.js,groups.mjs,descriptions.mjs,family.css} "$folder/"
+cp "$sourceDir"/{manifest.json,popup.html,popup.js,popup.css,backup.html,backup.js,backup.mjs,launcher.js,groups.mjs,descriptions.mjs,family.css} "$folder/"
 cp "$sourceDir"/icons/icon{16,32,48,128}.png "$folder/icons/"
 cp "$sourceDir"/fonts/{OFL.txt,inter-var-latin.woff2,playfair-var-latin.woff2} "$folder/fonts/"
 cp INSTALL.txt "$stage/$kit/READ ME.txt"

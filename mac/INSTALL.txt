@@ -28,5 +28,7 @@ The helper uses Accessibility to press the selected extension’s button.
 You can search, group and pin without granting Accessibility access.
 
 Keep the folder in place. Moving it can change the extension ID and
-disconnect your saved groups. For help, see the Mac guide at
+disconnect your saved groups. To move it, first click Save or load
+groups in Extension Groups and save a file you can load afterward.
+For help, see the Mac guide at
 https://github.com/asenju/extension-groups/tree/main/mac

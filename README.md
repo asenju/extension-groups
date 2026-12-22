@@ -28,7 +28,7 @@ Choose one ZIP. No build tools are required. The Mac app is ad hoc signed and **
 - **Search by task.** In the example above, typing `spacing` finds CSS Lens even if you forgot its name.
 - **Pin a favorite.** Click its pin to put it in **Pinned** and at the top of its groups. Chrome’s toolbar stays the same.
 - **File it in multiple groups.** Use the folder button to put a tool in both AI and Reading, for example. [See the group editor](extension/README.md).
-- **Launch on Mac.** With the helper connected, click a name or press **Enter** in the search box to run the first enabled result on the current tab.
+- **Launch on Mac.** With the helper connected, click a name or press **Enter** in the search box to run the first enabled result on the current tab. Without the helper, this opens the extension’s options, or its Chrome details if it has none.
 
 ## Privacy and permissions
 
@@ -37,8 +37,8 @@ Extension Groups reads the extensions installed in the current profile and saves
 | Chrome permission | How the organizer uses it |
 | --- | --- |
 | `management` | Lists installed extensions, their icons, descriptions and enabled state. |
-| `storage` | Keeps groups and pins on this device and holds launch errors for the current session. |
-| `nativeMessaging` | Sends the selected extension’s name to the local Mac helper when you launch it. |
+| `storage` | Keeps groups and pins on this device, remembers whether the Mac helper is available and holds launch errors for the current session. |
+| `nativeMessaging` | Checks whether the local Mac helper is available and sends it the selected extension’s name when you launch it. |
 
 ## Development
 

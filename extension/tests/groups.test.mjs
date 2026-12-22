@@ -22,6 +22,11 @@ test('starter groups recognize whole names and let a tool match twice', () => {
   assert.deepEqual(initialGroups(items).map(g => g.members), [['a','d'], ['b'], ['c','d']]);
 });
 
+test('a starter group is only suggested when something belongs in it', () => {
+  assert.deepEqual(initialGroups(items.slice(1, 3)).map(g => g.id), ['web', 'ja']);
+  assert.deepEqual(initialGroups(items.slice(4)), []);
+});
+
 test('assigning one extension preserves other members and manual removals', () => {
   const groups = initialGroups(items);
   const next = setMembership(groups, 'd', new Set(['web','ja']));
