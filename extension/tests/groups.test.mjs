@@ -90,6 +90,16 @@ test('descriptions are searchable while exact names outrank mentions', () => {
   assert.deepEqual(findEntries(entries,'all','table markdown').map(e=>e.item.id),['1']);
 });
 
+test('search ignores the placeholder for a missing description', () => {
+  const entries = catalog([
+    { id: '1', name: 'Reader' },
+    { id: '2', name: 'Notes', description: '   ' },
+    { id: '3', name: 'Privacy', description: 'Protect tabs.' }
+  ], [], ['1']);
+  assert.deepEqual(findEntries(entries, 'all', 'pro').map(e => e.item.id), ['3']);
+  assert.deepEqual(findEntries(entries, 'all', 'reader').map(e => e.item.id), ['1']);
+});
+
 test('a new extension gets a compact fallback even with very long description text', () => {
   const [entry] = catalog([{id:'1', name:'Extra', description: 'New feature '.repeat(40)}], []);
   assert.ok(entry.description.length <= 90);
