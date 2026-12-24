@@ -63,7 +63,9 @@ export function findEntries(entries, scope, query) {
     }
     const text = normalize([item.name, item.shortName || '', ...groups.map(g => g.name)].join(' '));
     if (words.every(word => text.includes(word))) matches.push(entry);
-    else if (words.every(word => text.includes(word) || normalize(description).includes(word))) byDescription.push(entry);
+    else if (item.description?.trim() && words.every(word => text.includes(word) || normalize(description).includes(word))) {
+      byDescription.push(entry);
+    }
   }
   // Enter should run an exact name before a pinned tool mentioning it.
   return [...direct, ...matches, ...byDescription];
